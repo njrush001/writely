@@ -176,17 +176,26 @@ function slug(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
-export function checkText(text: string, goals: Goals): Issue[] {
+export function checkText(
+  text: string,
+  goals: Goals,
+  dictionary: string[] = [],
+): Issue[] {
   if (!text.trim()) return [];
 
   const ranges = getProtectedRanges(text);
   const candidates: Candidate[] = [];
 
+  const ignored = new Set(dictionary.map((word) => word.toLowerCase()));
+  const spelling = Object.fromEntries(
+    Object.entries(SPELLING).filter(([word]) => !ignored.has(word.toLowerCase())),
+  );
+
   addMap(
     candidates,
     text,
     ranges,
-    SPELLING,
+    spelling,
     "correctness",
     "Spelling",
     (original, replacement) =>
