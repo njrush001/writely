@@ -546,7 +546,6 @@ export default function WritingWorkspace() {
     const fileText = `${displayTitle}\n\n${content}`;
 
     if (Capacitor.isNativePlatform()) {
-      // Android WebView blocks browser downloads, so write the file and open the share sheet.
       try {
         const file = await Filesystem.writeFile({
           path: `${safeTitle}.txt`,
