@@ -12,6 +12,7 @@ import {
   Menu,
   RefreshCw,
   SlidersHorizontal,
+  Wand2,
 } from "lucide-react";
 import EditorPane from "./EditorPane";
 import GoalsPopover from "./GoalsPopover";
@@ -20,6 +21,7 @@ import SuggestionsRail, {
   type SuggestionCounts,
 } from "./SuggestionsRail";
 import { checkText } from "@/lib/checker";
+import { humanizeText } from "@/lib/humanizer";
 import {
   DEFAULT_DOCUMENT_ID,
   SEED_DOCUMENTS,
@@ -425,6 +427,24 @@ export default function WritingWorkspace() {
     setSelectedId(nextSelected?.id ?? null);
   }
 
+  function humanize() {
+    if (!hasText) {
+      showToast("Write some text first");
+      return;
+    }
+    const nextContent = humanizeText(content, goals);
+    if (nextContent === content) {
+      showToast("This text already reads naturally");
+      return;
+    }
+    updateActive({ content: nextContent });
+    setDismissed(new Set());
+    const nextIssues = checkText(nextContent, goals, dictionary);
+    setTab("all");
+    setSelectedId(nextIssues[0]?.id ?? null);
+    showToast("Text humanized");
+  }
+
   function addToDictionary(issue: Issue) {
     const word = issue.original.trim().toLowerCase();
     if (!word) return;
@@ -612,6 +632,16 @@ export default function WritingWorkspace() {
               <RefreshCw size={18} className={isChecking ? "spin" : ""} />
             </button>
             <span className="action-divider" aria-hidden="true" />
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={humanize}
+              aria-label="Humanize the document text"
+              title="Remove filler and hedging, use active voice, vary sentence length, and adjust contractions"
+            >
+              <Wand2 size={16} aria-hidden="true" />
+              <span>Humanize</span>
+            </button>
             <button
               type="button"
               className="btn btn-ghost"
