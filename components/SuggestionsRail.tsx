@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowRight, Check, CheckCheck, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  BookPlus,
+  Check,
+  CheckCheck,
+  Sparkles,
+  X,
+} from "lucide-react";
 import {
   getScoreSummary,
   type WritingMetrics,
@@ -33,6 +40,7 @@ interface SuggestionsRailProps {
   onSelect: (issue: Issue) => void;
   onAccept: (issue: Issue) => void;
   onDismiss: (issue: Issue) => void;
+  onAddToDictionary: (issue: Issue) => void;
   onAcceptAll: () => void;
   content: string;
   goals: { formality: string; audience: string };
@@ -101,6 +109,7 @@ export default function SuggestionsRail({
   onSelect,
   onAccept,
   onDismiss,
+  onAddToDictionary,
   onAcceptAll,
   content,
   goals,
@@ -284,6 +293,21 @@ export default function SuggestionsRail({
                     <Check size={15} aria-hidden="true" />
                     Accept
                   </button>
+                  {issue.rule === "Spelling" && (
+                    <button
+                      type="button"
+                      className="btn-dismiss"
+                      title="Add to dictionary"
+                      aria-label={`Add “${oldText}” to dictionary`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onAddToDictionary(issue);
+                      }}
+                    >
+                      <BookPlus size={15} aria-hidden="true" />
+                      Dictionary
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn-dismiss"
