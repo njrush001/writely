@@ -92,6 +92,21 @@ function normalizeDocs(value: unknown): WritingDocument[] {
   return docs;
 }
 
+function normalizeDictionary(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const words: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const word = item.trim().toLowerCase().slice(0, 60);
+    if (!word || seen.has(word)) continue;
+    seen.add(word);
+    words.push(word);
+    if (words.length >= 200) break;
+  }
+  return words;
+}
+
 function toBase64(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let binary = "";
@@ -105,6 +120,7 @@ export default function WritingWorkspace() {
   const [docs, setDocs] = useState<WritingDocument[]>(SEED_DOCUMENTS);
   const [activeId, setActiveId] = useState(DEFAULT_DOCUMENT_ID);
   const [goals, setGoals] = useState<Goals>({ ...DEFAULT_GOALS });
+  const [dictionary, setDictionary] = useState<string[]>([]);
   const [dismissed, setDismissed] = useState<Set<string>>(
     () => new Set<string>(),
   );
@@ -131,8 +147,8 @@ export default function WritingWorkspace() {
   const hasText = content.trim().length > 0;
 
   const rawIssues = useMemo(
-    () => checkText(content, goals),
-    [content, goals],
+    () => checkText(content, goals, dictionary),
+    [content, goals, dictionary],
   );
   const activeIssues = useMemo(
     () => rawIssues.filter((issue) => !dismissed.has(issueKey(issue))),
@@ -169,10 +185,12 @@ export default function WritingWorkspace() {
           docs?: unknown;
           activeId?: unknown;
           goals?: unknown;
+          dictionary?: unknown;
         };
         const storedDocs = normalizeDocs(parsed.docs);
         if (storedDocs.length > 0) {
           const nextGoals = normalizeGoals(parsed.goals);
+          const nextDictionary = normalizeDictionary(parsed.dictionary);
           const nextActiveId =
             typeof parsed.activeId === "string" &&
             storedDocs.some((doc) => doc.id === parsed.activeId)
@@ -181,10 +199,11 @@ export default function WritingWorkspace() {
           const nextActiveDoc =
             storedDocs.find((doc) => doc.id === nextActiveId) ?? storedDocs[0];
           const firstIssue =
-            checkText(nextActiveDoc.content, nextGoals)[0] ?? null;
+            checkText(nextActiveDoc.content, nextGoals, nextDictionary)[0] ?? null;
           setDocs(storedDocs);
           setActiveId(nextActiveId);
           setGoals(nextGoals);
+          setDictionary(nextDictionary);
           setDismissed(new Set());
           setTab("all");
           setSelectedId(firstIssue?.id ?? null);
@@ -202,7 +221,7 @@ export default function WritingWorkspace() {
       try {
         window.localStorage.setItem(
           STORAGE_KEY,
-          JSON.stringify({ docs, activeId, goals }),
+          JSON.stringify({ docs, activeId, goals, dictionary }),
         );
       } catch {
         // The workspace still works when storage is unavailable.
@@ -210,7 +229,7 @@ export default function WritingWorkspace() {
       setSaveState("saved");
     }, 420);
     return () => window.clearTimeout(timer);
-  }, [docs, activeId, goals, hydrated]);
+  }, [docs, activeId, goals, dictionary, hydrated]);
 
   useEffect(() => {
     return () => {
@@ -281,7 +300,7 @@ export default function WritingWorkspace() {
   function openDoc(id: string) {
     const doc = docs.find((item) => item.id === id);
     if (!doc) return;
-    const firstIssue = checkText(doc.content, goals)[0] ?? null;
+    const firstIssue = checkText(doc.content, goals, dictionary)[0] ?? null;
     setActiveId(id);
     setDismissed(new Set());
     setTab("all");
@@ -302,7 +321,7 @@ export default function WritingWorkspace() {
       setDismissed(new Set());
       setSelectedId(null);
       setTab("all");
-      const firstIssue = checkText(remaining[0].content, goals)[0] ?? null;
+      const firstIssue = checkText(remaining[0].content, goals, dictionary)[0] ?? null;
       setSelectedId(firstIssue?.id ?? null);
     } else {
       setDocs((prev) => prev.filter((d) => d.id !== id));
@@ -373,7 +392,7 @@ export default function WritingWorkspace() {
       content.slice(issue.end);
     updateActive({ content: nextContent });
 
-    const nextIssues = checkText(nextContent, goals).filter(
+    const nextIssues = checkText(nextContent, goals, dictionary).filter(
       (item) => !dismissed.has(issueKey(item)),
     );
     const scoped =
@@ -406,6 +425,19 @@ export default function WritingWorkspace() {
     setSelectedId(nextSelected?.id ?? null);
   }
 
+  function addToDictionary(issue: Issue) {
+    const word = issue.original.trim().toLowerCase();
+    if (!word) return;
+    setDictionary((prev) => (prev.includes(word) ? prev : [...prev, word]));
+    if (dismissed.has(issueKey(issue))) {
+      const nextDismissed = new Set(dismissed);
+      nextDismissed.delete(issueKey(issue));
+      setDismissed(nextDismissed);
+    }
+    setSaveState("saving");
+    showToast(`“${word}” added to your dictionary`);
+  }
+
   function acceptAll() {
     const targets = [...filteredIssues].sort((a, b) => b.start - a.start);
     if (targets.length === 0) return;
@@ -425,7 +457,7 @@ export default function WritingWorkspace() {
     if (applied === 0) return;
 
     updateActive({ content: nextContent });
-    const nextIssues = checkText(nextContent, goals).filter(
+    const nextIssues = checkText(nextContent, goals, dictionary).filter(
       (item) => !dismissed.has(issueKey(item)),
     );
     const scoped =
@@ -439,7 +471,7 @@ export default function WritingWorkspace() {
   function handleGoalsChange(next: Goals) {
     setGoals(next);
     setSaveState("saving");
-    const nextIssues = checkText(content, next).filter(
+    const nextIssues = checkText(content, next, dictionary).filter(
       (item) => !dismissed.has(issueKey(item)),
     );
     const scoped =
@@ -652,6 +684,7 @@ export default function WritingWorkspace() {
             onSelect={handleCardSelect}
             onAccept={acceptIssue}
             onDismiss={dismissIssue}
+            onAddToDictionary={addToDictionary}
             onAcceptAll={acceptAll}
             content={content}
             goals={{ formality: goals.formality, audience: goals.audience }}
