@@ -1,13 +1,15 @@
+# Add these files to gitignore
+
 node_modules
 .next
 out
-*.log
-.env*
-!.env.example
-.DS_Store
-next-env.d.ts
-*.tsbuildinfo
-.dev.pid
-/freebuff-sites-build/
-/.open-next/
-/.wrangler/
+.android
+.build
+.gradle
+*.apk
+*.aab
+captapzor-libs
+capacitor-libs
+writely-project.zip
+README.md
+lib/humanizer.ts
