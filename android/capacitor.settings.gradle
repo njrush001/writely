@@ -4,10 +4,10 @@ project(':capacitor-android').projectDir = new File('../node_modules/@capacitor/
 
 
 include ':capacitor-clipboard'
-project(':capacitor-clipboard').projectDir = new File('../node_modules/@capacitor/clipboard/android')
+project(':capacitor-clipboard').projectDir = new File('capacitor-libs/capacitor-clipboard')
 
 include ':capacitor-filesystem'
-project(':capacitor-filesystem').projectDir = new File('../node_modules/@capacitor/filesystem/android')
+project(':capacitor-filesystem').projectDir = new File('capacitor-libs/capacitor-filesystem')
 
 include ':capacitor-share'
-project(':capacitor-share').projectDir = new File('../node_modules/@capacitor/share/android')
+project(':capacitor-share').projectDir = new File('capacitor-libs/capacitor-share')
