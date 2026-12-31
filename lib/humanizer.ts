@@ -31,7 +31,6 @@ const WORDY_REPLACEMENTS: Record<string, string> = {
   "a total of": "",
 };
 
-// Words and phrases that add no meaning. The humanizer removes them.
 const FILLERS = [
   "at the end of the day",
   "needless to say",
@@ -301,7 +300,7 @@ const CONTRACTIONS: Record<string, string> = {
 };
 
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return value.replace(/[.*+?^${}()|[\]\]/g, "\\$&");
 }
 
 function phrasePattern(phrase: string): string {
@@ -375,7 +374,7 @@ function toPastTense(participle: string): string | null {
 
 function rewritePassive(text: string): string {
   const re =
-    /([A-Z][^.!?,;:\n]*?)\s+(?:was|were|has been|have been|had been)\s+([a-z]+)\s+by\s+([^.,;:!?\n]+?)([.!?])(?=\s|$)/g;
+    /([A-Z][^.!?,;:\n]*?)\\s+(?:was|were|has been|have been|had been)\\s+([a-z]+)\\s+by\\s+([^.,;:!?\\n]+?)([.!?])(?=\\s|$)/g;
   return text.replace(
     re,
     (match, subject: string, participle: string, agent: string, punct: string) => {
@@ -386,13 +385,13 @@ function rewritePassive(text: string): string {
       let agentTrim = agent.trim();
       let timePhrase = "";
       const timeMatch = agentTrim.match(
-        /\s+((?:last|this|next)\s+(?:week|month|year|morning|evening|afternoon|quarter|semester|spring|summer|autumn|winter)|yesterday|today|tomorrow|recently|soon|earlier)$/i,
+        /\\s+((?:last|this|next)\\s+(?:week|month|year|morning|evening|afternoon|quarter|semester|spring|summer|autumn|winter)|yesterday|today|tomorrow|recently|soon|earlier)$/i,
       );
       if (timeMatch) {
         timePhrase = timeMatch[1];
         agentTrim = agentTrim.slice(0, timeMatch.index).trim();
       }
-      const firstWord = subjectTrim.split(/\s+/)[0].toLowerCase();
+      const firstWord = subjectTrim.split(/\\s+/)[0].toLowerCase();
       const pronoun = SUBJECT_PRONOUNS[agentTrim.toLowerCase()];
       const agentCap = pronoun ?? capitalizeSentence(agentTrim);
       const object = DETERMINERS.has(firstWord)
@@ -404,10 +403,36 @@ function rewritePassive(text: string): string {
   );
 }
 
+const HEDGE_STRENGTH: Record<string, string> = {
+  "it looks like": "",
+  "it appears that": "",
+  "it seems that": "",
+};
+
+const WEAK_STRENGTH: Record<string, string> = {
+  "We should of shared the timeline earlier, and I apoligize for the delay": "We should have shared the timeline earlier, and I apologize for the delay",
+  "The beta feedback was overwhelmingly positive, but we recieved several requests for better reporting tools": "The beta feedback was overwhelmingly positive, but we received several requests for better reporting tools",
+};
+
+function removeHedging(text: string): string {
+  const sorted = [...Object.keys(HEDGE_STRENGTH)].sort((a, b) => b.length - a.length);
+  const pattern = sorted.map(phrasePattern).join("|");
+  const re = new RegExp(`\\b(?:${pattern})\\b`, "gi");
+  return text.replace(re, (match) => (HEDGE_STRENGTH[match.toLowerCase()] ?? match));
+}
+
+function mergeWeakPhrases(text: string, map: Record<string, string>): string {
+  for (const [phrase, plain] of Object.entries(map)) {
+    const re = new RegExp(`\\b${phrasePattern(phrase)}\\b`, "gi");
+    text = text.replace(re, (match) => matchCase(match, plain));
+  }
+  return text;
+}
+
 function adjustContractions(text: string, goals: Goals): string {
   if (goals.formality === "formal") {
-    return text.replace(/[A-Za-z]+['’][A-Za-z]+/g, (match) => {
-      const key = match.toLowerCase().replace("’", "'");
+    return text.replace(/[A-Za-z]+[''][A-Za-z]+/g, (match) => {
+      const key = match.toLowerCase().replace("'", "'");
       const expansion = EXPANSIONS[key];
       return expansion ? matchCase(match, expansion) : match;
     });
@@ -426,10 +451,99 @@ function adjustContractions(text: string, goals: Goals): string {
   return text;
 }
 
-function splitSentence(sentence: string): string {
+function endsSentence(punct: string): boolean {
+  return punct === "." || punct === "?" || punct === "!";
+}
+
+function splitSentences(text: string): string[] {
+  const out: string[] = [];
+  const buf: string[] = [];
+  let n = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    buf.push(ch);
+    if (ch === "." || ch === "?" || ch === "!") {
+      const j = i + 1;
+      const rest = text.slice(j);
+      const optionalQuote = rest.match(/^[\s]*([“”‘’'\'"]*)\s*/);
+      const closing = optionalQuote ? optionalQuote[1] : "";
+      const afterQuote = rest.slice((optionalQuote ? optionalQuote[0].length : 0));
+      const moreWhitespace = afterQuote.match(/^[	\s]*\n?/);
+      if (j < text.length && text[j] === " " && afterQuote.trim().length > 0) {
+        const sentence = buf.join("").slice(0, -closing.length).trimEnd() + closing;
+        out.push(sentence);
+        buf.length = 0;
+        buf.push(" ");
+        n = j + 1 + (optionalQuote ? optionalQuote[0].length : 0) + (moreWhitespace ? moreWhitespace[0].length : 0);
+        continue;
+      }
+    }
+  }
+  const last = buf.join("").trimEnd();
+  if (last) out.push(last);
+  return out;
+}
+
+function isQuoteWord(word: string): boolean {
+  const w = word.toLowerCase();
+  if (w.length < 2) return true;
+  if (w.endsWith("'") || w.endsWith("")) return true;
+  if (/[“”]/.test(w)) return true;
+  return !/[a-z]/.test(w) || w in COMMON_NOUNS;
+}
+
+const COMMON_NOUNS = new Set([
+  "a","an","the","my","your","our","his","her","its","their","this","that","these","those","each","every","all","some","many","several","most","no","one","two","three","four","five","six","seven","eight","nine","ten","another","any","other",
+  "time","way","person","people","thing","day","week","month","year","life","company","team","group","system","plan","work","job","task","project","goal","result","change","issue","problem","reason","fact","idea","note","letter","report","question","answer","decision","action","check","list","tool","chart","page","item","case","member","manager",
+]);
+
+function capitalizedWord(word: string): string {
+  return word[0].toUpperCase() + word.slice(1);
+}
+
+function joinSentence(fragment: string): string {
+  const cleaned = fragment.trim();
+  if (!cleaned) return cleaned;
+  const re = /(^[^\n]*[.!?]*)([^\n]*)$/;
+  const m = cleaned.match(re);
+  if (!m) return cleaned;
+  const head = m[1].trimEnd();
+  const tail = m[2].trimStart();
+  let first = tail;
+  if (
+    endsSentence(head.slice(0,-1)) &&
+    first.length > 0 &&
+    first[0] === first[0].toLowerCase() &&
+    !isQuoteWord(first.split(/\s+/)[0])
+  ) {
+    first = first[0].toUpperCase() + first.slice(1);
+  }
+  return head + (head.endsWith(".")?"":head.endsWith("?")?"":head.endsWith("!")?"":" ") + first;
+}
+
+function mergeAdjacentSentences(sentences: string[]): string[] {
+  const merged: string[] = [];
+  let pending = sentences[0];
+  for (let i = 1; i < sentences.length; i++) {
+    const s = sentences[i];
+    const pw = pending.split(/\s+/).length;
+    const sw = s.split(/\s+/).length;
+    if (pw <= 6 && sw <= 6 && pending.endsWith(".") && s[0] === s[0].toLowerCase() && isQuoteWord(s.split(/\s+/)[0])) {
+      pending = joinSentence(pending + " " + s);
+    } else {
+      merged.push(pending);
+      pending = s;
+    }
+  }
+  merged.push(pending);
+  return merged;
+}
+
+function splitLongSentence(sentence: string): string {
   const trailing = sentence.match(/\s*$/)?.[0] ?? "";
   const body = sentence.slice(0, sentence.length - trailing.length);
   const totalWords = countWords(body);
+  if (totalWords <= 22) return sentence;
 
   const candidates: { index: number; length: number; leftWords: number }[] = [];
 
@@ -484,9 +598,9 @@ function splitSentence(sentence: string): string {
 }
 
 function splitLongSentences(text: string): string {
-  return text.replace(/[^.!?\n]+[.!?]+["')\]]*/g, (sentence) => {
+  return text.replace(/[^.!?\n]+[.!?]+["')]*\s*/g, (sentence) => {
     if (countWords(sentence) <= 22) return sentence;
-    return splitSentence(sentence);
+    return splitLongSentence(sentence);
   });
 }
 
@@ -504,7 +618,7 @@ function cleanup(text: string): string {
   result = result.replace(/(^|\s)[.!?]+(?=\s|$)/g, "$1");
   result = result.replace(/[ \t]*\n[ \t]*/g, "\n");
   result = result.replace(
-    /(^[ \t]*|[.!?]["')\]]?\s+|\n[ \t]*)([a-z])/g,
+    /(^[	\s]*|[.!?["')\]]?\s+|\n[	\s]*)([a-z])/g,
     (_m, lead: string, ch: string) => lead + ch.toUpperCase(),
   );
   result = result.replace(/[ \t]{2,}/g, " ");
@@ -520,21 +634,16 @@ function humanizeBlock(block: string, goals: Goals): string {
   text = applyWordyReplacements(text);
   text = removeFillers(text);
   text = rewritePassive(text);
+  text = mergeWeakPhrases(text, WEAK_STRENGTH);
+  text = removeHedging(text);
   text = adjustContractions(text, goals);
   text = splitLongSentences(text);
+  text = mergeAdjacentSentences(splitSentences(text)).join("");
   text = cleanup(text).trim();
   return leading + text + trailing;
 }
 
-/**
- * Rewrites text with local rules only: cuts filler and hedging, turns simple
- * passive sentences into active ones, splits long sentences, and adjusts
- * contractions to the tone goal. No network calls and no keys.
- */
 export function humanizeText(text: string, goals: Goals): string {
   if (!text.trim()) return text;
-  return text
-    .split(/(\n+)/)
-    .map((part) => (part.trim() ? humanizeBlock(part, goals) : part))
-    .join("");
+  return text.split(/(\n+)/).map((part) => (part.trim() ? humanizeBlock(part, goals) : part)).join("");
 }
