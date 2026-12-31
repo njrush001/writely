@@ -1,0 +1,10 @@
+{
+	"appId": "com.writely.app",
+	"appName": "Writely",
+	"webDir": "out",
+	"plugins": {
+		"SystemBars": {
+			"style": "LIGHT"
+		}
+	}
+}
