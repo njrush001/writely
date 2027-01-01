@@ -1,51 +1,213 @@
 import type { Goals } from "./types";
 
-const WORDY_REPLACEMENTS: Record<string, string> = {
+// Wordy phrases and AI clichés. Longer phrases are applied before shorter ones
+// so that overlapping entries resolve to the most specific rewrite.
+const PHRASE_REPLACEMENTS: Record<string, string> = {
+  // Plain-language swaps.
   "in order to": "to",
   "due to the fact that": "because",
+  "owing to the fact that": "because",
+  "for the reason that": "because",
+  "in light of the fact that": "because",
+  "in view of the fact that": "because",
   "in the event that": "if",
+  "in the event of": "if",
   "at this point in time": "now",
+  "at this moment in time": "now",
+  "at the present time": "now",
+  "in the near future": "soon",
+  "in the not too distant future": "soon",
   "in spite of the fact that": "although",
   "despite the fact that": "although",
   "for the purpose of": "for",
   "with regard to": "about",
+  "with regards to": "regarding",
   "in regard to": "about",
+  "in regards to": "regarding",
   "with respect to": "about",
+  "in reference to": "about",
+  "in relation to": "about",
+  "in terms of": "for",
+  "for all intents and purposes": "in effect",
+  "with the exception of": "except",
+  "in addition to": "besides",
+  "as a consequence of": "because of",
+  "as a result of": "because of",
+  "on a daily basis": "daily",
+  "on a weekly basis": "weekly",
+  "on a monthly basis": "monthly",
+  "on an annual basis": "yearly",
+  "on a regular basis": "regularly",
+  "prior to": "before",
+  "in advance of": "before",
+  "subsequent to": "after",
+  "in the course of": "during",
+  "in the process of": "",
+  "a total of": "",
   "a large number of": "many",
   "a small number of": "a few",
+  "a great deal of": "much",
+  "a wide range of": "many",
+  "a wide variety of": "many",
+  "a variety of": "many",
+  "a plethora of": "many",
+  "an abundance of": "many",
+  "plenty of": "many",
+  "lots of": "many",
+  "a lot of": "many",
+  "the vast majority of": "most",
   "the majority of": "most",
   "a number of": "several",
   "has the ability to": "can",
   "have the ability to": "can",
   "is able to": "can",
   "are able to": "can",
+  "is capable of": "can",
+  "are capable of": "can",
   "make a decision": "decide",
   "make a choice": "choose",
   "take into consideration": "consider",
-  "in the near future": "soon",
-  "on a daily basis": "daily",
-  "at the present time": "now",
-  "prior to": "before",
-  "subsequent to": "after",
-  "in the process of": "",
-  "a total of": "",
+  "take into account": "consider",
+  "give consideration to": "consider",
+  "come to the conclusion that": "conclude that",
+  "arrive at the conclusion that": "conclude that",
+  "is of the opinion that": "thinks that",
+  "are of the opinion that": "think that",
+  "the fact that": "that",
+  "each and every": "each",
+  "first and foremost": "first",
+  "until such time as": "until",
+  "on the occasion of": "when",
+  "at such time as": "when",
+  "on the same page": "in agreement",
+  "touch base": "talk",
+  "reach out to": "contact",
+  "reach out": "contact",
+  "think outside the box": "think creatively",
+  "in today's fast-paced world": "today",
+  "in the ever-evolving landscape of": "in",
+  "in the modern era": "today",
+  "it goes without saying that": "",
+  "as previously mentioned": "",
+  "as mentioned earlier": "",
+  "needless to say": "",
+  "it is important to note that": "",
+  "it should be noted that": "",
+  "it is worth noting that": "",
+  "it is clear that": "",
+  "it is evident that": "",
+  "it can be seen that": "",
+  "in conclusion": "",
+  "in summary": "",
+  "to sum up": "",
+  "to summarize": "",
+  "all in all": "",
+  "that being said": "",
+  "having said that": "",
+
+  // Word upgrades and AI favorite verbs.
+  "utilize": "use",
+  "utilizes": "uses",
+  "utilized": "used",
+  "utilizing": "using",
+  "utilise": "use",
+  "utilises": "uses",
+  "utilised": "used",
+  "utilising": "using",
+  "leverage": "use",
+  "leverages": "uses",
+  "leveraged": "used",
+  "leveraging": "using",
+  "facilitate": "help",
+  "facilitates": "helps",
+  "facilitated": "helped",
+  "facilitating": "helping",
+  "endeavor to": "try to",
+  "endeavour to": "try to",
+  "ascertain": "find out",
+  "subsequently": "later",
+  "consequently": "so",
+  "furthermore": "also",
+  "moreover": "also",
+  "additionally": "also",
+  "delve deeper into": "explore",
+  "delve into": "look at",
+  "delves into": "looks at",
+  "delved into": "looked at",
+  "delving into": "looking at",
+  "cutting-edge": "new",
+  "state-of-the-art": "new",
+  "game-changer": "big change",
+  "game changer": "big change",
+  "paradigm shift": "major change",
+  "seamless": "smooth",
+  "seamlessly": "smoothly",
+  "robust": "strong",
+  "streamline": "simplify",
+  "streamlines": "simplifies",
+  "streamlined": "simplified",
+  "empower": "help",
+  "empowers": "helps",
+  "empowered": "helped",
+
+  // Common grammar slips.
+  "should of": "should have",
+  "could of": "could have",
+  "would of": "would have",
+  "must of": "must have",
+  "might of": "might have",
+  "irregardless": "regardless",
+  "could care less": "couldn't care less",
+  "for all intensive purposes": "for all intents and purposes",
+  "alot": "a lot",
+  "definately": "definitely",
+  "recieve": "receive",
+  "recieved": "received",
+  "seperate": "separate",
+  "occured": "occurred",
+  "apoligize": "apologize",
+  "becuase": "because",
+  "adress": "address",
+  "arguement": "argument",
+  "calender": "calendar",
+  "commitee": "committee",
+  "enviroment": "environment",
+  "goverment": "government",
+  "neccessary": "necessary",
+  "necesary": "necessary",
+  "occassion": "occasion",
+  "priviledge": "privilege",
+  "publically": "publicly",
+  "recomend": "recommend",
+  "refered": "referred",
 };
 
 const FILLERS = [
   "at the end of the day",
-  "needless to say",
   "it is important to note that",
   "it should be noted that",
   "it is worth noting that",
   "as a matter of fact",
   "for all intents and purposes",
   "when all is said and done",
+  "it goes without saying",
+  "as you know",
   "to be honest",
   "to tell you the truth",
   "in my opinion",
   "in my view",
   "in our opinion",
   "in our view",
+  "it seems to me that",
+  "it seems to me",
+  "i think that",
+  "i believe that",
+  "i feel that",
+  "we think that",
+  "we believe that",
+  "we feel that",
+  "i guess that",
+  "i suppose that",
   "i think",
   "i believe",
   "i feel",
@@ -54,11 +216,14 @@ const FILLERS = [
   "we feel",
   "i guess",
   "i suppose",
+  "i guess",
+  "i suppose",
   "it seems that",
   "it appears that",
+  "it seems like",
+  "it looks like",
   "it seems",
   "it appears",
-  "it looks like",
   "kind of",
   "sort of",
   "more or less",
@@ -81,16 +246,7 @@ const FILLERS = [
   "truly",
   "definitely",
   "certainly",
-  "probably",
-  "possibly",
-  "perhaps",
-  "maybe",
-  "hopefully",
-  "arguably",
-  "seemingly",
-  "presumably",
   "obviously",
-  "essentially",
   "practically",
   "virtually",
   "fairly",
@@ -299,8 +455,32 @@ const CONTRACTIONS: Record<string, string> = {
   "let us": "let's",
 };
 
+const ABBREVIATIONS = new Set([
+  "mr",
+  "mrs",
+  "ms",
+  "dr",
+  "prof",
+  "sr",
+  "jr",
+  "st",
+  "vs",
+  "etc",
+  "e.g",
+  "i.e",
+  "no",
+  "fig",
+  "inc",
+  "ltd",
+  "co",
+]);
+
+const SORTED_REPLACEMENTS = Object.entries(PHRASE_REPLACEMENTS).sort(
+  (a, b) => b[0].length - a[0].length,
+);
+
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\]/g, "\\$&");
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function phrasePattern(phrase: string): string {
@@ -311,7 +491,8 @@ function matchCase(original: string, replacement: string): string {
   if (!replacement) return replacement;
   const first = original[0];
   if (!first) return replacement;
-  const startsUpper = first !== first.toLowerCase() && first === first.toUpperCase();
+  const startsUpper =
+    first !== first.toLowerCase() && first === first.toUpperCase();
   if (!startsUpper) return replacement;
   const upper = replacement[0].toUpperCase() + replacement.slice(1);
   return original.length > 2 && original === original.toUpperCase()
@@ -322,7 +503,9 @@ function matchCase(original: string, replacement: string): string {
 function capitalizeSentence(value: string): string {
   const index = value.search(/[A-Za-z]/);
   if (index < 0) return value;
-  return value.slice(0, index) + value[index].toUpperCase() + value.slice(index + 1);
+  return (
+    value.slice(0, index) + value[index].toUpperCase() + value.slice(index + 1)
+  );
 }
 
 function lowerFirst(value: string): string {
@@ -336,12 +519,9 @@ function countWords(value: string): number {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
-function applyWordyReplacements(text: string): string {
-  const entries = Object.entries(WORDY_REPLACEMENTS).sort(
-    (a, b) => b[0].length - a[0].length,
-  );
+function applyReplacements(text: string): string {
   let result = text;
-  for (const [phrase, plain] of entries) {
+  for (const [phrase, plain] of SORTED_REPLACEMENTS) {
     const re = new RegExp(`\\b${phrasePattern(phrase)}\\b`, "gi");
     result = result.replace(re, (match) => {
       const replacement = matchCase(match, plain);
@@ -354,15 +534,8 @@ function applyWordyReplacements(text: string): string {
 function removeFillers(text: string): string {
   const sorted = [...FILLERS].sort((a, b) => b.length - a.length);
   const pattern = sorted.map(phrasePattern).join("|");
-  const re = new RegExp(
-    `(,\\s*)?\\b(?:${pattern})\\b(\\s*,)?`,
-    "gi",
-  );
-  return text.replace(re, (_match, leadComma: string, tailComma: string) => {
-    if (leadComma && tailComma) return " ";
-    if (leadComma) return leadComma;
-    return " ";
-  });
+  const re = new RegExp(`(,\\s*)?\\b(?:${pattern})\\b(\\s*,)?`, "gi");
+  return text.replace(re, " ");
 }
 
 function toPastTense(participle: string): string | null {
@@ -372,75 +545,70 @@ function toPastTense(participle: string): string | null {
   return null;
 }
 
-function rewritePassive(text: string): string {
-  const re =
-    /([A-Z][^.!?,;:\n]*?)\\s+(?:was|were|has been|have been|had been)\\s+([a-z]+)\\s+by\\s+([^.,;:!?\\n]+?)([.!?])(?=\\s|$)/g;
-  return text.replace(
-    re,
-    (match, subject: string, participle: string, agent: string, punct: string) => {
-      const past = toPastTense(participle);
-      if (!past) return match;
-
-      const subjectTrim = subject.trim();
-      let agentTrim = agent.trim();
-      let timePhrase = "";
-      const timeMatch = agentTrim.match(
-        /\\s+((?:last|this|next)\\s+(?:week|month|year|morning|evening|afternoon|quarter|semester|spring|summer|autumn|winter)|yesterday|today|tomorrow|recently|soon|earlier)$/i,
-      );
-      if (timeMatch) {
-        timePhrase = timeMatch[1];
-        agentTrim = agentTrim.slice(0, timeMatch.index).trim();
-      }
-      const firstWord = subjectTrim.split(/\\s+/)[0].toLowerCase();
-      const pronoun = SUBJECT_PRONOUNS[agentTrim.toLowerCase()];
-      const agentCap = pronoun ?? capitalizeSentence(agentTrim);
-      const object = DETERMINERS.has(firstWord)
-        ? lowerFirst(subjectTrim)
-        : subjectTrim;
-      const timeSuffix = timePhrase ? ` ${timePhrase}` : "";
-      return `${agentCap} ${past} ${object}${timeSuffix}${punct}`;
-    },
+// Rewrite a simple passive sentence that names an agent with "by".
+// It only rewrites a whole sentence, so it never swallows a second clause.
+function rewritePassiveSentence(sentence: string): string {
+  const trimmed = sentence.trim();
+  const match = trimmed.match(
+    /^([A-Z][^,.!?;:\n]*?)\s+(?:was|were|has been|have been|had been)\s+([a-z]+)\s+by\s+([^,.!?;:\n]+?)([.!?]+["')\]]*)$/,
   );
-}
+  if (!match) return sentence;
 
-const HEDGE_STRENGTH: Record<string, string> = {
-  "it looks like": "",
-  "it appears that": "",
-  "it seems that": "",
-};
+  const subjectTrim = match[1].trim();
+  const participle = match[2];
+  const punct = match[4];
+  let agentTrim = match[3].trim();
 
-const WEAK_STRENGTH: Record<string, string> = {
-  "We should of shared the timeline earlier, and I apoligize for the delay": "We should have shared the timeline earlier, and I apologize for the delay",
-  "The beta feedback was overwhelmingly positive, but we recieved several requests for better reporting tools": "The beta feedback was overwhelmingly positive, but we received several requests for better reporting tools",
-};
-
-function removeHedging(text: string): string {
-  const sorted = [...Object.keys(HEDGE_STRENGTH)].sort((a, b) => b.length - a.length);
-  const pattern = sorted.map(phrasePattern).join("|");
-  const re = new RegExp(`\\b(?:${pattern})\\b`, "gi");
-  return text.replace(re, (match) => (HEDGE_STRENGTH[match.toLowerCase()] ?? match));
-}
-
-function mergeWeakPhrases(text: string, map: Record<string, string>): string {
-  for (const [phrase, plain] of Object.entries(map)) {
-    const re = new RegExp(`\\b${phrasePattern(phrase)}\\b`, "gi");
-    text = text.replace(re, (match) => matchCase(match, plain));
+  // Do not rewrite when the agent contains another clause or verb.
+  if (/\b(?:and|or)\b/i.test(agentTrim)) return sentence;
+  if (
+    /\b(?:was|were|is|are|been|will|would|can|could|should|must|may|might|have|has|had)\b/i.test(
+      agentTrim,
+    )
+  ) {
+    return sentence;
   }
-  return text;
+
+  const past = toPastTense(participle);
+  if (!past) return sentence;
+
+  let timePhrase = "";
+  const timeMatch = agentTrim.match(
+    /\s+((?:last|this|next)\s+(?:week|month|year|morning|evening|afternoon|quarter|semester|spring|summer|autumn|winter)|yesterday|today|tomorrow|recently|soon|earlier)$/i,
+  );
+  if (timeMatch) {
+    timePhrase = timeMatch[1];
+    agentTrim = agentTrim.slice(0, timeMatch.index).trim();
+  }
+
+  const firstWord = subjectTrim.split(/\s+/)[0].toLowerCase();
+  const pronoun = SUBJECT_PRONOUNS[agentTrim.toLowerCase()];
+  const agentCap = capitalizeSentence(pronoun ?? agentTrim);
+  const object = DETERMINERS.has(firstWord)
+    ? lowerFirst(subjectTrim)
+    : subjectTrim;
+  const timeSuffix = timePhrase ? ` ${timePhrase}` : "";
+  return `${agentCap} ${past} ${object}${timeSuffix}${punct}`;
 }
 
+// Contractions.
 function adjustContractions(text: string, goals: Goals): string {
   if (goals.formality === "formal") {
-    return text.replace(/[A-Za-z]+[''][A-Za-z]+/g, (match) => {
-      const key = match.toLowerCase().replace("'", "'");
+    return text.replace(/[A-Za-z]+['\u2019][A-Za-z]+/g, (match) => {
+      const key = match.toLowerCase().replace(/[\u2018\u2019]/g, "'");
       const expansion = EXPANSIONS[key];
       return expansion ? matchCase(match, expansion) : match;
     });
   }
 
   if (goals.formality === "informal") {
-    const phrases = Object.keys(CONTRACTIONS).sort((a, b) => b.length - a.length);
-    const re = new RegExp(`\\b(?:${phrases.map(phrasePattern).join("|")})\\b`, "gi");
+    const phrases = Object.keys(CONTRACTIONS).sort(
+      (a, b) => b.length - a.length,
+    );
+    const re = new RegExp(
+      `\\b(?:${phrases.map(phrasePattern).join("|")})\\b`,
+      "gi",
+    );
     return text.replace(re, (match) => {
       const key = match.toLowerCase().replace(/\s+/g, " ");
       const contraction = CONTRACTIONS[key];
@@ -451,104 +619,69 @@ function adjustContractions(text: string, goals: Goals): string {
   return text;
 }
 
-function endsSentence(punct: string): boolean {
-  return punct === "." || punct === "?" || punct === "!";
-}
-
+// Sentence splitter. It avoids splitting on abbreviations ("Dr."), initials and
+// decimal numbers ("3.5").
 function splitSentences(text: string): string[] {
-  const out: string[] = [];
-  const buf: string[] = [];
-  let n = 0;
+  const sentences: string[] = [];
+  let start = 0;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    buf.push(ch);
-    if (ch === "." || ch === "?" || ch === "!") {
-      const j = i + 1;
-      const rest = text.slice(j);
-      const optionalQuote = rest.match(/^[\s]*([“”‘’'\'"]*)\s*/);
-      const closing = optionalQuote ? optionalQuote[1] : "";
-      const afterQuote = rest.slice((optionalQuote ? optionalQuote[0].length : 0));
-      const moreWhitespace = afterQuote.match(/^[	\s]*\n?/);
-      if (j < text.length && text[j] === " " && afterQuote.trim().length > 0) {
-        const sentence = buf.join("").slice(0, -closing.length).trimEnd() + closing;
-        out.push(sentence);
-        buf.length = 0;
-        buf.push(" ");
-        n = j + 1 + (optionalQuote ? optionalQuote[0].length : 0) + (moreWhitespace ? moreWhitespace[0].length : 0);
+    if (ch !== "." && ch !== "!" && ch !== "?") continue;
+
+    let j = i + 1;
+    while (j < text.length && /[.!?"')\]\u201C\u201D\u2018\u2019]/.test(text[j])) {
+      j++;
+    }
+    if (j < text.length && !/\s/.test(text[j])) {
+      i = j - 1;
+      continue;
+    }
+
+    if (ch === ".") {
+      const before = text.slice(start, i);
+      const lastWord = (before.match(/([A-Za-z.]+)$/)?.[1] ?? "").replace(
+        /\./g,
+        "",
+      );
+      if (lastWord && ABBREVIATIONS.has(lastWord.toLowerCase())) {
+        i = j - 1;
+        continue;
+      }
+      if (/\d$/.test(before) && /\d/.test(text[j] ?? "")) {
+        i = j - 1;
+        continue;
+      }
+      if (lastWord.length === 1 && lastWord === lastWord.toUpperCase()) {
+        i = j - 1;
         continue;
       }
     }
+
+    const sentence = text.slice(start, j).trim();
+    if (sentence) sentences.push(sentence);
+    start = j;
+    i = j - 1;
   }
-  const last = buf.join("").trimEnd();
-  if (last) out.push(last);
-  return out;
+  const rest = text.slice(start).trim();
+  if (rest) sentences.push(rest);
+  return sentences;
 }
 
-function isQuoteWord(word: string): boolean {
-  const w = word.toLowerCase();
-  if (w.length < 2) return true;
-  if (w.endsWith("'") || w.endsWith("")) return true;
-  if (/[“”]/.test(w)) return true;
-  return !/[a-z]/.test(w) || w in COMMON_NOUNS;
-}
+const MAX_SENTENCE_WORDS = 24;
 
-const COMMON_NOUNS = new Set([
-  "a","an","the","my","your","our","his","her","its","their","this","that","these","those","each","every","all","some","many","several","most","no","one","two","three","four","five","six","seven","eight","nine","ten","another","any","other",
-  "time","way","person","people","thing","day","week","month","year","life","company","team","group","system","plan","work","job","task","project","goal","result","change","issue","problem","reason","fact","idea","note","letter","report","question","answer","decision","action","check","list","tool","chart","page","item","case","member","manager",
-]);
+function splitLongSentence(sentence: string): string[] {
+  const trimmed = sentence.trim();
+  if (countWords(trimmed) <= MAX_SENTENCE_WORDS) return [trimmed];
 
-function capitalizedWord(word: string): string {
-  return word[0].toUpperCase() + word.slice(1);
-}
-
-function joinSentence(fragment: string): string {
-  const cleaned = fragment.trim();
-  if (!cleaned) return cleaned;
-  const re = /(^[^\n]*[.!?]*)([^\n]*)$/;
-  const m = cleaned.match(re);
-  if (!m) return cleaned;
-  const head = m[1].trimEnd();
-  const tail = m[2].trimStart();
-  let first = tail;
-  if (
-    endsSentence(head.slice(0,-1)) &&
-    first.length > 0 &&
-    first[0] === first[0].toLowerCase() &&
-    !isQuoteWord(first.split(/\s+/)[0])
-  ) {
-    first = first[0].toUpperCase() + first.slice(1);
-  }
-  return head + (head.endsWith(".")?"":head.endsWith("?")?"":head.endsWith("!")?"":" ") + first;
-}
-
-function mergeAdjacentSentences(sentences: string[]): string[] {
-  const merged: string[] = [];
-  let pending = sentences[0];
-  for (let i = 1; i < sentences.length; i++) {
-    const s = sentences[i];
-    const pw = pending.split(/\s+/).length;
-    const sw = s.split(/\s+/).length;
-    if (pw <= 6 && sw <= 6 && pending.endsWith(".") && s[0] === s[0].toLowerCase() && isQuoteWord(s.split(/\s+/)[0])) {
-      pending = joinSentence(pending + " " + s);
-    } else {
-      merged.push(pending);
-      pending = s;
-    }
-  }
-  merged.push(pending);
-  return merged;
-}
-
-function splitLongSentence(sentence: string): string {
-  const trailing = sentence.match(/\s*$/)?.[0] ?? "";
-  const body = sentence.slice(0, sentence.length - trailing.length);
+  const ending = trimmed.match(/([.!?]+["')\]]*)$/)?.[1] ?? ".";
+  const body = trimmed.slice(0, trimmed.length - ending.length).trimEnd();
   const totalWords = countWords(body);
-  if (totalWords <= 22) return sentence;
 
   const candidates: { index: number; length: number; leftWords: number }[] = [];
 
   const fixed: RegExp[] = [
     /;\s+/g,
+    /:\s+/g,
     /,\s+and\s+/gi,
     /,\s+but\s+/gi,
     /,\s+so\s+/gi,
@@ -559,9 +692,8 @@ function splitLongSentence(sentence: string): string {
   for (const re of fixed) {
     for (const match of body.matchAll(re)) {
       const left = body.slice(0, match.index).trim();
-      if (countWords(left) < 4) continue;
       const right = body.slice(match.index + match[0].length).trim();
-      if (countWords(right) < 4) continue;
+      if (countWords(left) < 4 || countWords(right) < 4) continue;
       candidates.push({
         index: match.index,
         length: match[0].length,
@@ -570,7 +702,7 @@ function splitLongSentence(sentence: string): string {
     }
   }
 
-  if (totalWords > 28) {
+  if (totalWords > 30) {
     for (const match of body.matchAll(/\s+and\s+/gi)) {
       const left = body.slice(0, match.index).trim();
       const right = body.slice(match.index + match[0].length).trim();
@@ -583,25 +715,23 @@ function splitLongSentence(sentence: string): string {
     }
   }
 
-  if (candidates.length === 0) return sentence;
+  if (candidates.length === 0) return [trimmed];
 
   const half = totalWords / 2;
   candidates.sort(
     (a, b) => Math.abs(a.leftWords - half) - Math.abs(b.leftWords - half),
   );
   const best = candidates[0];
-  const left = body.slice(0, best.index).trimEnd().replace(/[,;\s]+$/, "");
-  const rightRaw = body.slice(best.index + best.length).trimStart();
-  const right = capitalizeSentence(rightRaw);
-  if (!left || !right) return sentence;
-  return `${left}. ${right}${trailing}`;
-}
+  const leftRaw = body.slice(0, best.index).trimEnd().replace(/[,;:\s]+$/, "");
+  const rightRaw = body
+    .slice(best.index + best.length)
+    .trimStart()
+    .replace(/^[,;:\s]+/, "");
+  if (!leftRaw || !rightRaw) return [trimmed];
 
-function splitLongSentences(text: string): string {
-  return text.replace(/[^.!?\n]+[.!?]+["')]*\s*/g, (sentence) => {
-    if (countWords(sentence) <= 22) return sentence;
-    return splitLongSentence(sentence);
-  });
+  const leftSentence = `${capitalizeSentence(leftRaw)}.`;
+  const rightSentence = `${capitalizeSentence(rightRaw)}${ending}`;
+  return [leftSentence, rightSentence];
 }
 
 function cleanup(text: string): string {
@@ -616,13 +746,9 @@ function cleanup(text: string): string {
   result = result.replace(/\?\s*\./g, "?");
   result = result.replace(/(^|\s)[,;:]+(?=\s|$)/g, "$1");
   result = result.replace(/(^|\s)[.!?]+(?=\s|$)/g, "$1");
-  result = result.replace(/[ \t]*\n[ \t]*/g, "\n");
-  result = result.replace(
-    /(^[	\s]*|[.!?["')\]]?\s+|\n[	\s]*)([a-z])/g,
-    (_m, lead: string, ch: string) => lead + ch.toUpperCase(),
-  );
+  result = result.replace(/(^|[\s(])i(?=[\s,;:!?)']|$)/g, "$1I");
   result = result.replace(/[ \t]{2,}/g, " ");
-  return result;
+  return result.trim();
 }
 
 function humanizeBlock(block: string, goals: Goals): string {
@@ -631,19 +757,41 @@ function humanizeBlock(block: string, goals: Goals): string {
   let text = block.trim();
   if (!text) return block;
 
-  text = applyWordyReplacements(text);
+  text = text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"');
+  text = applyReplacements(text);
   text = removeFillers(text);
-  text = rewritePassive(text);
-  text = mergeWeakPhrases(text, WEAK_STRENGTH);
-  text = removeHedging(text);
+  // A second pass catches phrases that only become visible after a filler is
+  // removed, such as "It is very important to note that".
+  text = applyReplacements(text);
+  text = removeFillers(text);
   text = adjustContractions(text, goals);
-  text = splitLongSentences(text);
-  text = mergeAdjacentSentences(splitSentences(text)).join("");
-  text = cleanup(text).trim();
-  return leading + text + trailing;
+
+  const sentences = splitSentences(text);
+  const out: string[] = [];
+  for (const sentence of sentences) {
+    if (!sentence.trim()) continue;
+    const active = rewritePassiveSentence(sentence);
+    for (const part of splitLongSentence(active)) {
+      const cleaned = cleanup(part);
+      if (cleaned) out.push(capitalizeSentence(cleaned));
+    }
+  }
+
+  return leading + out.join(" ") + trailing;
 }
 
+/**
+ * Rewrites text with local rules only: cuts filler and AI clichés, swaps wordy
+ * phrases and common grammar slips, turns simple passive sentences into active
+ * ones, splits long sentences, and adjusts contractions to the tone goal. No
+ * network calls and no keys.
+ */
 export function humanizeText(text: string, goals: Goals): string {
   if (!text.trim()) return text;
-  return text.split(/(\n+)/).map((part) => (part.trim() ? humanizeBlock(part, goals) : part)).join("");
+  return text
+    .split(/(\n+)/)
+    .map((part) => (part.trim() ? humanizeBlock(part, goals) : part))
+    .join("");
 }
